@@ -18,14 +18,14 @@ KCN Cable Manager is a mobile-first web app for managing cable TV and internet c
 
 ## Demo login
 
-The app currently runs in local demo mode using browser storage.
+The app includes demo admin and collector accounts.
 
 - Admin: `admin@kcn.local / admin123`
 - Collector: `collector@kcn.local / collect123`
 
 The login screen has one-tap demo entry for both roles.
 
-## Run locally
+## Run locally for development
 
 ```bash
 npm install
@@ -34,34 +34,46 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173).
 
-## Production build
+The development server keeps shared data in `data/app-data.json`, so desktop and mobile browsers on the same network can see the same records.
+
+## Production app with UI, API, and database
 
 ```bash
 npm run build
-npm run preview
+npm start
 ```
 
-The static production files are generated in `dist/`.
+Open [http://localhost:5173](http://localhost:5173).
+
+The production server:
+
+- Serves the React UI from `dist/`.
+- Provides `GET /api/data` and `POST /api/data`.
+- Uses PostgreSQL when `DATABASE_URL` is set.
+- Falls back to `data/app-data.json` when `DATABASE_URL` is not set.
 
 ## Deploy online
 
-For the current static build, deploy to Vercel, Netlify, Cloudflare Pages, or any static host:
+Deploy to a Node hosting provider such as Render, Railway, Fly.io, or a VPS.
 
 - Build command: `npm run build`
-- Output directory: `dist`
+- Start command: `npm start`
+- Environment variable: `DATABASE_URL`
+- Optional environment variable: `PORT`
 
-For real business use, connect the app to a hosted database before entering live customer data. The recommended path is Supabase:
+Use a hosted PostgreSQL database from Supabase, Neon, Railway, Render, or your hosting provider. The API creates its storage table automatically on first start.
+
+For a Supabase database:
 
 1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the Supabase SQL editor.
-3. Add environment variables in your hosting provider:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-4. Replace the local `src/store.ts` persistence with Supabase reads/writes. The schema already matches the app's customer, plan, channel, group, staff, payment, and set-top box model.
+2. Open Project Settings -> Database.
+3. Copy the connection string.
+4. Add it to your hosting provider as `DATABASE_URL`.
+5. Deploy with the build and start commands above.
 
 ## Suggested next production upgrades
 
-- Supabase authentication with enforced admin/collector roles.
+- Password login with enforced admin/collector roles.
 - Row-level security policies for collectors so they can record collections but cannot change plans.
 - Customer SMS/WhatsApp reminders for pending amount and plan expiry.
 - Export monthly collection reports to CSV/PDF.

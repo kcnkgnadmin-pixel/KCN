@@ -28,6 +28,7 @@ import {
   calculateGroupPrice,
   customerMonthlyCharge,
   loadData,
+  loadSharedData,
   recordPayment,
   renewPlan,
   saveData
@@ -40,11 +41,30 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 
 function App() {
   const [data, setData] = useState<AppData>(() => loadData());
+  const [sharedReady, setSharedReady] = useState(false);
   const [user, setUser] = useState<StaffUser | null>(null);
   const [view, setView] = useState<View>("dashboard");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
 
-  useEffect(() => saveData(data), [data]);
+  useEffect(() => {
+    let active = true;
+    loadSharedData().then((sharedData) => {
+      if (!active) return;
+      if (sharedData) {
+        setData(sharedData);
+      } else {
+        saveData(data);
+      }
+      setSharedReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (sharedReady) saveData(data);
+  }, [data, sharedReady]);
 
   const selectedCustomer = data.customers.find((customer) => customer.id === selectedCustomerId) ?? data.customers[0];
 

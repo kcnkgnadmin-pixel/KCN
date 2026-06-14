@@ -5,7 +5,10 @@ import type { AppData, BoxRecord, Channel, ChannelGroup, Customer, Payment, Paym
 const STORAGE_KEY = "kcn-cable-manager-v1";
 
 export function uid(prefix: string) {
-  return `${prefix}-${crypto.randomUUID()}`;
+  if (typeof crypto?.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
 export function loadData(): AppData {
@@ -18,8 +21,23 @@ export function loadData(): AppData {
   }
 }
 
+export async function loadSharedData(): Promise<AppData | null> {
+  try {
+    const response = await fetch("/api/data");
+    if (!response.ok) return null;
+    return (await response.json()) as AppData | null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveData(data: AppData) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  fetch("/api/data", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  }).catch(() => {});
 }
 
 export function resetData() {
